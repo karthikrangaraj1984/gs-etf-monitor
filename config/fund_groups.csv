@@ -1,0 +1,49 @@
+ticker,fund_group,approach
+GSLC,US core equity,Index-based
+GSUS,US core equity,Index-based
+GUSA,US core equity,Index-based
+GSEW,US core equity,Index-based
+GSSC,US core equity,Index-based
+JUST,US core equity,Index-based
+GGUS,US core equity,Index-based
+GVUS,US core equity,Index-based
+GUSE,US core equity,Active
+GPIX,Premium income,Active
+GPIQ,Premium income,Active
+GSIE,International equity,Index-based
+GSWO,International equity,Index-based
+GEM,International equity,Index-based
+GSID,International equity,Index-based
+GXUS,International equity,Index-based
+GSEU,International equity,Index-based
+GSEE,International equity,Index-based
+GSJY,International equity,Index-based
+GIND,International equity,Active
+GIEQ,International equity,Active
+GEMQ,International equity,Active
+GTOP,Active & thematic equity,Active
+GVIP,Active & thematic equity,Index-based
+GSC,Active & thematic equity,Active
+GTEK,Active & thematic equity,Active
+GSGO,Active & thematic equity,Active
+GINN,Active & thematic equity,Index-based
+GVLE,Active & thematic equity,Active
+GDOC,Active & thematic equity,Active
+GBIL,Fixed income,Index-based
+GSST,Fixed income,Active
+GIGB,Fixed income,Index-based
+GCOR,Fixed income,Index-based
+GMUB,Fixed income,Active
+GBND,Fixed income,Active
+GTIP,Fixed income,Index-based
+GIGL,Fixed income,Active
+GCAL,Fixed income,Active
+GPRF,Fixed income,Index-based
+GCPB,Fixed income,Active
+GHYB,Fixed income,Index-based
+GUMI,Fixed income,Active
+GMNY,Fixed income,Active
+GEMD,Fixed income,Index-based
+AAAU,Gold & alternatives,Index-based
+GTPE,Gold & alternatives,Index-based
+GINC,Gold & alternatives,Active

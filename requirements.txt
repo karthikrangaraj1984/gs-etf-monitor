@@ -1,0 +1,6 @@
+mcp>=1.2          # MCP server for Claude Desktop / Claude Code
+anthropic>=0.80   # chat agent (Ask the analyst, python -m gs_etf.agent)
+pandas>=2.0
+streamlit>=1.40   # web app (app.py); brings altair for charts
+yfinance>=0.2.50  # optional live refresh of assets, fees, prices and holdings
+pytest>=8         # tests

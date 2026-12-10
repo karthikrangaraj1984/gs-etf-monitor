@@ -1,0 +1,20 @@
+[project]
+name = "gs-etf-monitor"
+version = "0.1.0"
+description = "Goldman Sachs ETF Monitor: a Claude data agent, MCP server and dashboard for Goldman Sachs Asset Management ETFs"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2", "anthropic>=0.80", "pandas>=2.0", "streamlit>=1.40"]
+
+[project.optional-dependencies]
+refresh = ["yfinance>=0.2.50"]
+
+[project.scripts]
+gs-etf = "gs_etf.cli:main"
+gs-etf-server = "gs_etf.server:main"
+gs-etf-agent = "gs_etf.agent:main"
+
+[tool.setuptools]
+packages = ["gs_etf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

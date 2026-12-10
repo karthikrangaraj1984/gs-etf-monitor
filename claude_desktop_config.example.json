@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "gs-etf-monitor": {
+      "command": "C:/path/to/gs-etf-monitor/.venv/Scripts/python.exe",
+      "args": ["-m", "gs_etf.server"],
+      "cwd": "C:/path/to/gs-etf-monitor",
+      "env": { "GS_ETF_DB": "C:/path/to/gs-etf-monitor/data/gs_etf.sqlite" }
+    }
+  }
+}

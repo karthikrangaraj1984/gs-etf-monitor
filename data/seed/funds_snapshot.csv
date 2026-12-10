@@ -1,0 +1,49 @@
+ticker,name,aum_usd,expense_ratio_pct,dividend_yield_pct,change_1y_pct
+GSLC,Goldman Sachs ActiveBeta U.S. Large Cap Equity ETF,15150000000,0.09,1.02,10.59
+GBIL,Goldman Sachs Access Treasury 0-1 Year ETF,7890000000,0.12,3.60,-0.03
+GPIX,Goldman Sachs S&P 500 Premium Income ETF,6350000000,0.29,8.23,5.58
+GPIQ,Goldman Sachs Nasdaq-100 Premium Income ETF,6320000000,0.29,10.37,4.16
+GSIE,Goldman Sachs ActiveBeta International Equity ETF,5910000000,0.25,2.64,11.53
+GSUS,Goldman Sachs MarketBeta U.S. Equity ETF,3410000000,0.07,0.99,11.81
+AAAU,Goldman Sachs Physical Gold ETF,2570000000,0.18,,-2.69
+GUSA,Goldman Sachs MarketBeta U.S. 1000 Equity ETF,2410000000,0.10,0.98,13.25
+GSEW,Goldman Sachs Equal Weight U.S. Large Cap Equity ETF,2170000000,0.09,1.40,11.86
+GSWO,Goldman Sachs ActiveBeta World Equity ETF,1780000000,0.15,1.46,12.71
+GSST,Goldman Sachs Ultra Short Bond ETF,1740000000,0.16,4.19,-0.40
+GEM,Goldman Sachs ActiveBeta Emerging Markets Equity ETF,1670000000,0.35,2.04,14.41
+GSSC,Goldman Sachs ActiveBeta U.S. Small Cap Equity ETF,1050000000,0.20,1.00,15.55
+GIGB,Goldman Sachs Access Investment Grade Corporate Bond ETF,1040000000,0.08,4.80,-6.34
+GSID,Goldman Sachs MarketBeta International Equity ETF,971230000,0.20,2.54,9.71
+GCOR,Goldman Sachs Access U.S. Aggregate Bond ETF,812940000,0.08,4.26,-5.57
+GTOP,Goldman Sachs Technology Opportunities ETF,696990000,0.65,,
+GMUB,Goldman Sachs Municipal Income ETF,653170000,0.18,3.45,-2.30
+GBND,Goldman Sachs Core Bond ETF,619760000,0.25,3.91,-5.18
+GXUS,Goldman Sachs MarketBeta Total International Equity ETF,613200000,0.18,2.63,11.20
+JUST,Goldman Sachs JUST U.S. Large Cap Equity ETF,563770000,0.20,0.94,15.53
+GVIP,Goldman Sachs Hedge Industry VIP ETF,541550000,0.45,0.33,6.12
+GGUS,Goldman Sachs MarketBeta Russell 1000 Growth Equity ETF,475740000,0.12,0.41,2.62
+GVUS,Goldman Sachs MarketBeta Russell 1000 Value Equity ETF,445420000,0.12,1.46,26.00
+GUSE,Goldman Sachs Enhanced U.S. Equity ETF,398860000,0.30,0.65,
+GTIP,Goldman Sachs Access Inflation Protected USD Bond ETF,294190000,0.12,5.35,-5.88
+GSC,Goldman Sachs Small Cap Equity ETF,287140000,0.75,0.22,14.37
+GIGL,Goldman Sachs Corporate Bond ETF,243150000,0.29,4.31,-5.92
+GCAL,Goldman Sachs Dynamic California Municipal Income ETF,243100000,0.30,3.64,-3.05
+GTEK,Goldman Sachs Future Tech Leaders Equity ETF,217890000,0.75,,33.22
+GINC,Goldman Sachs Income ETF,211370000,0.40,0.97,
+GSGO,Goldman Sachs Growth Opportunities ETF,179610000,0.45,,
+GINN,Goldman Sachs Innovate Equity ETF,176860000,0.50,1.15,7.69
+GSEU,Goldman Sachs ActiveBeta Europe Equity ETF,168410000,0.25,2.84,7.47
+GPRF,Goldman Sachs Access U.S. Preferred Stock and Hybrid Securities ETF,167160000,0.45,5.88,-7.17
+GIND,Goldman Sachs India Equity ETF,156180000,0.75,0.76,-16.64
+GCPB,Goldman Sachs Core Plus Bond ETF,154370000,0.40,0.65,
+GHYB,Goldman Sachs Access High Yield Corporate Bond ETF,129360000,0.15,6.84,-5.30
+GSEE,Goldman Sachs MarketBeta Emerging Markets Equity ETF,127500000,0.36,2.23,11.05
+GSJY,Goldman Sachs ActiveBeta Japan Equity ETF,97510000,0.25,1.99,17.13
+GUMI,Goldman Sachs Ultra Short Municipal Income ETF,79270000,0.16,2.61,0.31
+GMNY,Goldman Sachs Dynamic New York Municipal Income ETF,54680000,0.30,3.46,-2.60
+GIEQ,Goldman Sachs Data Enhanced International Equity ETF,51160000,0.30,,
+GVLE,Goldman Sachs Value Opportunities ETF,40310000,0.45,1.01,
+GEMD,Goldman Sachs Access Emerging Markets USD Bond ETF,34140000,0.30,6.03,-5.48
+GTPE,Goldman Sachs MSCI World Private Equity Return Tracker ETF,29790000,0.50,,17.57
+GDOC,Goldman Sachs Future Health Care Equity ETF,19920000,0.75,0.30,10.19
+GEMQ,Goldman Sachs Data Enhanced Emerging Markets Equity ETF,8930000,0.40,,
