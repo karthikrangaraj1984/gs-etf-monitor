@@ -61,6 +61,9 @@ header[data-testid="stHeader"] {{ background: transparent; }}
                 font-variant-numeric: tabular-nums; color: {FG}; }}
 .gs-h2 {{ font-size: 1.05rem; font-weight: 600; color: {FG}; margin: 1.4rem 0 .15rem; }}
 .gs-note {{ color: {MUTED}; font-size: .8rem; line-height: 1.5; margin: 0 0 .5rem; max-width: 72ch; }}
+.gs-fresh {{ display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; background: {PANEL}; border: 1px solid {LINE};
+             border-left: 3px solid {NAVY}; border-radius: 8px; padding: 8px 12px; margin: .4rem 0 0; font-size: .8rem; color: {MUTED}; }}
+.gs-fresh b {{ color: {FG}; font-weight: 600; }}
 .gs-legend {{ display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: {MUTED}; margin: 0 0 .2rem; }}
 .gs-legend i {{ width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }}
 div[data-testid="stExpander"] details {{ border: 1px solid {LINE}; border-radius: 10px; background: {PANEL}; }}
@@ -177,6 +180,36 @@ else:
     st.radio("Page", PAGES, key="page", horizontal=True, label_visibility="collapsed")
 page = st.session_state.page or st.session_state.get("last_page", PAGES[0])
 st.session_state.last_page = page
+
+
+def nice_date(iso: str | None) -> str:
+    """'2026-10-26' or '2026-12-15T03:01:02+00:00' -> '26 Oct 2026'; '2026-12' -> 'Dec 2026'."""
+    if not iso:
+        return "—"
+    try:
+        if len(iso) == 7:
+            return pd.Timestamp(iso + "-01").strftime("%b %Y")
+        t = pd.Timestamp(iso)
+        return f"{t.day} {t.strftime('%b %Y')}"   # no %-d: Windows strftime does not support it
+    except ValueError:
+        return esc(iso)
+
+
+def freshness_bar():
+    """One line on every page saying how current each kind of data is."""
+    parts = []
+    for s in src:
+        label = "bundled snapshot" if s["source"] == config.SNAPSHOT_SOURCE else "live refresh"
+        when = nice_date(s["to_date"]) if s["from_date"] == s["to_date"] else f"{nice_date(s['from_date'])} to {nice_date(s['to_date'])}"
+        parts.append(f"<span>Fund figures: <b>{when}</b> ({label}, {esc(s['source'])}, {s['funds']} funds)</span>")
+    parts.append(f"<span>Prices: <b>{'through ' + nice_date(STATUS['prices_through']) if STATUS['prices_through'] else 'not loaded'}</b></span>")
+    parts.append(f"<span>Holdings: <b>{nice_date(STATUS['holdings_as_of']) if STATUS['holdings_as_of'] else 'not loaded'}</b></span>")
+    parts.append(f"<span>Firm facts: <b>{nice_date(STATUS['firm_facts_as_of'])}</b> (Goldman Sachs press release)</span>")
+    parts.append(f"<span>Last loaded: <b>{nice_date(STATUS['last_loaded_at'])}</b></span>")
+    st.markdown('<div class="gs-fresh"><span><b>Data as of</b></span>' + "".join(parts) + "</div>", unsafe_allow_html=True)
+
+
+freshness_bar()
 
 # ---------------------------------------------------------------------------- Overview
 

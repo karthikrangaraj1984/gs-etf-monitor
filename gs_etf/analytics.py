@@ -66,6 +66,10 @@ def data_status(conn=None) -> dict:
             "fund_sources": _sources(c),
             "funds_with_price_history": c.execute("SELECT COUNT(DISTINCT ticker) FROM prices").fetchone()[0],
             "funds_with_holdings": c.execute("SELECT COUNT(DISTINCT ticker) FROM holdings").fetchone()[0],
+            "prices_through": c.execute("SELECT MAX(month) FROM prices").fetchone()[0],
+            "holdings_as_of": c.execute("SELECT MAX(as_of) FROM holdings").fetchone()[0],
+            "firm_facts_as_of": c.execute("SELECT MAX(as_of) FROM franchise").fetchone()[0],
+            "last_loaded_at": c.execute("SELECT MAX(at) FROM load_log").fetchone()[0],
             "load_log": _rows(c, "SELECT * FROM load_log ORDER BY at DESC LIMIT 5"),
             "scope": "Goldman Sachs-branded US-listed ETFs. Innovator defined-outcome ETFs (acquired April 2026) "
                      "are covered only as firm-level totals in franchise_summary.",

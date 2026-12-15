@@ -22,6 +22,7 @@ def test_overview():
     at = run("Overview")
     text = " ".join(m.value for m in at.markdown)
     assert "Goldman Sachs ETF Monitor" in text and "$69.4bn" in text and "171" in text
+    assert "Data as of" in text and "26 Oct 2026" in text and "28 Feb 2026" in text and "Prices: <b>not loaded" in text
 
 
 def test_explorer_compare_holdings():
