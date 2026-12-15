@@ -101,8 +101,11 @@ def legend(pairs):
         f'<span><i style="background:{c}"></i>{esc(l)}</span>' for l, c in pairs) + "</div>", unsafe_allow_html=True)
 
 
-def show(chart, height: int):
-    st.altair_chart(chart.properties(height=height).configure(font="Inter")
+def show(chart, height: int, pad_right: int = 10, pad_left: int = 5):
+    # autosize "fit" with contains="padding" keeps long axis labels and end-of-bar labels inside the chart.
+    st.altair_chart(chart.properties(height=height, padding={"left": pad_left, "right": pad_right, "top": 5, "bottom": 5},
+                                     autosize=alt.AutoSizeParams(type="fit", contains="padding"))
+                    .configure(font="Inter")
                     .configure_axis(labelColor=MUTED, titleColor=MUTED, labelFontSize=11, titleFontSize=11,
                                     titleFontWeight="normal", grid=False, ticks=False, domainColor=LINE, labelPadding=6)
                     .configure_view(strokeWidth=0), use_container_width=True)
@@ -128,11 +131,14 @@ def er(v) -> str:
 
 def hbar(df: pd.DataFrame, cat: str, val: str, label: str, color, tooltip: list, height: int):
     base = alt.Chart(df).encode(
-        y=alt.Y(f"{cat}:N", sort=None, title=None, axis=alt.Axis(domain=False, ticks=False, labelLimit=260)),
-        x=alt.X(f"{val}:Q", axis=None, scale=alt.Scale(domain=[0, float(df[val].max()) * 1.35])),
+        y=alt.Y(f"{cat}:N", sort=None, title=None, axis=alt.Axis(domain=False, ticks=False, labelLimit=320)),
+        x=alt.X(f"{val}:Q", axis=None, scale=alt.Scale(domain=[0, float(df[val].max())])),
         tooltip=tooltip)
     bars = base.mark_bar(cornerRadiusEnd=3, height=18).encode(color=color)
-    return show(bars + base.mark_text(align="left", dx=6, fontSize=12, color=FG).encode(text=f"{label}:N"), height)
+    return show(bars + base.mark_text(align="left", dx=6, fontSize=12, color=FG).encode(text=f"{label}:N"), height,
+                pad_right=int(7 * df[label].astype(str).str.len().max()),
+                # Vega measures labels before the web font loads, so leave room for the wider rendered text.
+                pad_left=int(2 * df[cat].astype(str).str.len().max()))
 
 
 # ---------------------------------------------------------------------------- data
@@ -340,9 +346,15 @@ elif page == "Compare":
         cmp = q(an.compare_funds, picks)
         cf = pd.DataFrame(cmp["funds"])
         section("Side by side")
-        st.dataframe(cf.set_index("ticker")[["name", "fund_group", "approach", "aum_usd_bn", "expense_ratio_pct",
-                                             "dividend_yield_pct", "change_1y_pct", "as_of"]].T,
-                     use_container_width=True)
+        side = cf.set_index("ticker")[["name", "fund_group", "approach", "aum_usd_bn", "expense_ratio_pct",
+                                       "dividend_yield_pct", "change_1y_pct", "as_of"]].copy()
+        for col, fmt in [("aum_usd_bn", "${:,.2f} bn"), ("expense_ratio_pct", "{:.2f}%"),
+                         ("dividend_yield_pct", "{:.2f}%"), ("change_1y_pct", "{:+.2f}%")]:
+            side[col] = side[col].map(lambda v, f=fmt: "—" if v is None or pd.isna(v) else f.format(v))
+        side = side.rename(columns={"name": "Fund", "fund_group": "Group", "approach": "Approach", "aum_usd_bn": "Assets",
+                                    "expense_ratio_pct": "Expense ratio", "dividend_yield_pct": "Yield",
+                                    "change_1y_pct": "1-year change", "as_of": "Figures as of"})
+        st.dataframe(side.T.astype(str), use_container_width=True)
         left, right = st.columns(2, gap="large")
         with left:
             section("Yield versus fee", "Trailing distribution yield and expense ratio, per fund.")
