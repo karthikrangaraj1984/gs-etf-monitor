@@ -1,7 +1,7 @@
 """SQLite store: schema, and loading the bundled snapshot.
 
 Tables
-  funds       one row per Goldman Sachs-branded US ETF (assets, fees, yield, 1-year change, group, approach)
+  funds       one row per US ETF under a Goldman Sachs or NEOS brand (assets, fees, yield, 1-year change, group, approach)
   franchise   firm-level facts from Goldman's own releases (Innovator deal, total ETF assets)
   prices      month-end closing price per fund (filled by `refresh`)
   holdings    top holdings per fund (filled by `refresh`)
@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS funds (
     dividend_yield_pct REAL,
     change_1y_pct REAL,
     as_of TEXT,
-    source TEXT
+    source TEXT,
+    brand TEXT
 );
 CREATE TABLE IF NOT EXISTS franchise (
     metric TEXT PRIMARY KEY, value REAL, unit TEXT, as_of TEXT, source TEXT, url TEXT
@@ -58,6 +59,11 @@ def connect(path: Path | str | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(funds)")}
+    if "brand" not in cols:  # databases made before NEOS was added
+        with conn:
+            conn.execute("ALTER TABLE funds ADD COLUMN brand TEXT")
+            conn.execute("UPDATE funds SET brand = 'Goldman Sachs'")
     return conn
 
 
@@ -80,24 +86,51 @@ def read_groups(path: Path | None = None) -> dict[str, tuple[str, str]]:
         return {r["ticker"].upper(): (r["fund_group"], r["approach"]) for r in csv.DictReader(fh)}
 
 
-def load_snapshot(conn: sqlite3.Connection) -> int:
-    """(Re)load the bundled fund snapshot and firm facts. Leaves prices and holdings alone."""
-    groups = read_groups()
+def _snapshot_rows(path: Path, brand: str, as_of: str, source: str, groups: dict) -> list[tuple]:
     rows = []
-    with open(config.FUNDS_SNAPSHOT, newline="", encoding="utf-8") as fh:
+    with open(path, newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             t = r["ticker"].upper()
             g, a = groups.get(t, ("Unassigned", "Unknown"))
             rows.append((t, r["name"], g, a, _num(r["aum_usd"]), _num(r["expense_ratio_pct"]),
-                         _num(r["dividend_yield_pct"]), _num(r["change_1y_pct"]),
-                         config.SNAPSHOT_AS_OF, config.SNAPSHOT_SOURCE))
+                         _num(r["dividend_yield_pct"]), _num(r["change_1y_pct"]), as_of, source, brand))
+    return rows
+
+
+_INSERT_FUND = ("INSERT OR REPLACE INTO funds (ticker, name, fund_group, approach, aum_usd, expense_ratio_pct, "
+                "dividend_yield_pct, change_1y_pct, as_of, source, brand) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+
+
+def load_snapshot(conn: sqlite3.Connection) -> int:
+    """(Re)load the bundled fund snapshots and firm facts. Leaves prices and holdings alone."""
+    groups = read_groups()
+    total = 0
     with conn:
         conn.execute("DELETE FROM funds")
-        conn.executemany("INSERT INTO funds VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+        for path, brand, as_of, source in config.SNAPSHOTS:
+            rows = _snapshot_rows(path, brand, as_of, source, groups)
+            conn.executemany(_INSERT_FUND, rows)
+            conn.execute("INSERT INTO load_log VALUES (?,?,?)",
+                         (now_iso(), "snapshot", f"{len(rows)} {brand} funds from {source}, as of {as_of}"))
+            total += len(rows)
         _load_firm_facts(conn)
-        conn.execute("INSERT INTO load_log VALUES (?,?,?)",
-                     (now_iso(), "snapshot", f"{len(rows)} funds from {config.SNAPSHOT_SOURCE}, as of {config.SNAPSHOT_AS_OF}"))
-    return len(rows)
+    return total
+
+
+def add_missing_brands(conn: sqlite3.Connection) -> int:
+    """Load the snapshot of any brand an existing database does not have yet (e.g. NEOS). Other funds are left alone."""
+    have = {r[0] for r in conn.execute("SELECT DISTINCT brand FROM funds")}
+    groups, added = read_groups(), 0
+    for path, brand, as_of, source in config.SNAPSHOTS:
+        if brand in have:
+            continue
+        rows = _snapshot_rows(path, brand, as_of, source, groups)
+        with conn:
+            conn.executemany(_INSERT_FUND, rows)
+            conn.execute("INSERT INTO load_log VALUES (?,?,?)",
+                         (now_iso(), "snapshot", f"{len(rows)} {brand} funds from {source}, as of {as_of}"))
+        added += len(rows)
+    return added
 
 
 def _firm_fact_rows() -> list[tuple]:
@@ -130,6 +163,7 @@ def ensure_db(path: Path | str | None = None) -> Path:
         if conn.execute("SELECT COUNT(*) FROM funds").fetchone()[0] == 0:
             load_snapshot(conn)
         else:
+            add_missing_brands(conn)
             sync_firm_facts(conn)
     finally:
         conn.close()

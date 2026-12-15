@@ -28,7 +28,7 @@ def test_overview():
 def test_explorer_compare_holdings():
     run("Fund explorer")
     at = run("Compare")
-    assert at.multiselect[0].value == ["GPIX", "GPIQ"]
+    assert at.multiselect[0].value == ["GPIX", "SPYI", "GPIQ", "QQQI"]
     at = run("Holdings")
     assert any("not loaded" in i.value for i in at.info)
 

@@ -34,15 +34,23 @@ def _bn(v) -> float | None:
 
 
 def _fund_out(r: dict) -> dict:
-    return {"ticker": r["ticker"], "name": r["name"], "fund_group": r["fund_group"], "approach": r["approach"],
+    return {"ticker": r["ticker"], "name": r["name"], "brand": r["brand"], "fund_group": r["fund_group"], "approach": r["approach"],
             "aum_usd_bn": _bn(r["aum_usd"]), "expense_ratio_pct": r["expense_ratio_pct"],
             "dividend_yield_pct": r["dividend_yield_pct"], "change_1y_pct": r["change_1y_pct"],
             "as_of": r["as_of"], "source": r["source"]}
 
 
 def _sources(conn) -> list[dict]:
-    return _rows(conn, "SELECT source, MIN(as_of) AS from_date, MAX(as_of) AS to_date, COUNT(*) AS funds "
-                       "FROM funds GROUP BY source")
+    return _rows(conn, "SELECT brand, source, MIN(as_of) AS from_date, MAX(as_of) AS to_date, COUNT(*) AS funds "
+                       "FROM funds GROUP BY brand, source ORDER BY brand, source")
+
+
+def _brand_sql(brand: str | None, alias: str = "") -> tuple[str, tuple]:
+    if not brand:
+        return "1=1", ()
+    if brand not in config.BRANDS:
+        raise ValueError(f"brand must be one of {config.BRANDS}")
+    return f"{alias}brand = ?", (brand,)
 
 
 def _find(conn, query: str) -> dict:
@@ -51,7 +59,7 @@ def _find(conn, query: str) -> dict:
     if not r:
         r = _rows(conn, "SELECT * FROM funds WHERE name LIKE ? ORDER BY aum_usd DESC", (f"%{q}%",))
     if not r:
-        raise LookupError(f"No Goldman Sachs ETF matches '{query}'. Try a ticker such as GPIX or a word from the name.")
+        raise LookupError(f"No Goldman Sachs or NEOS ETF matches '{query}'. Try a ticker such as GPIX or a word from the name.")
     return r[0]
 
 
@@ -71,15 +79,19 @@ def data_status(conn=None) -> dict:
             "firm_facts_as_of": c.execute("SELECT MAX(as_of) FROM franchise").fetchone()[0],
             "last_loaded_at": c.execute("SELECT MAX(at) FROM load_log").fetchone()[0],
             "load_log": _rows(c, "SELECT * FROM load_log ORDER BY at DESC LIMIT 5"),
-            "scope": "Goldman Sachs-branded US-listed ETFs. Innovator defined-outcome ETFs (acquired April 2026) "
-                     "are covered only as firm-level totals in franchise_summary.",
+            "brands": _rows(c, "SELECT brand, COUNT(*) AS funds, ROUND(SUM(aum_usd) / 1e9, 3) AS aum_usd_bn, "
+                               "MAX(as_of) AS as_of FROM funds GROUP BY brand ORDER BY SUM(aum_usd) DESC"),
+            "scope": "US-listed ETFs under the Goldman Sachs brand, and under the NEOS brand (NEOS Investments was "
+                     "acquired on 2 December 2026). Innovator defined-outcome ETFs (acquired April 2026) are covered "
+                     "only as firm-level totals in franchise_summary.",
         }
 
 
-def franchise_summary(conn=None) -> dict:
-    """Headline figures for the whole ETF range, plus firm-level facts from Goldman's own releases."""
+def franchise_summary(brand: str | None = None, conn=None) -> dict:
+    """Headline figures for the ETF range (all brands, or one brand), plus firm-level facts from Goldman's own releases."""
+    bw, ba = _brand_sql(brand)
     with _conn(conn) as c:
-        f = _rows(c, "SELECT * FROM funds WHERE aum_usd IS NOT NULL")
+        f = _rows(c, f"SELECT * FROM funds WHERE aum_usd IS NOT NULL AND {bw}", ba)
         total = sum(r["aum_usd"] for r in f)
         priced = [r for r in f if r["expense_ratio_pct"] is not None]
         w_er = sum(r["aum_usd"] * r["expense_ratio_pct"] for r in priced) / sum(r["aum_usd"] for r in priced)
@@ -87,8 +99,16 @@ def franchise_summary(conn=None) -> dict:
         prem = sum(r["aum_usd"] for r in f if r["fund_group"] == "Premium income")
         top = sorted(f, key=lambda r: -r["aum_usd"])
         facts = {r["metric"]: r for r in _rows(c, "SELECT * FROM franchise")}
+        by_brand = {}
+        for r in f:
+            b = by_brand.setdefault(r["brand"], {"brand": r["brand"], "funds": 0, "aum": 0.0})
+            b["funds"] += 1; b["aum"] += r["aum_usd"]
         return {
+            "brand": brand or "All brands",
             "funds": len(f),
+            "by_brand": [{"brand": b["brand"], "funds": b["funds"], "aum_usd_bn": _bn(b["aum"]),
+                          "share_pct": round(100 * b["aum"] / total, 1)}
+                         for b in sorted(by_brand.values(), key=lambda b: -b["aum"])],
             "total_aum_usd_bn": _bn(total),
             "asset_weighted_expense_ratio_pct": round(w_er, 4),
             "active_share_of_assets_pct": round(100 * active / total, 1),
@@ -103,18 +123,21 @@ def franchise_summary(conn=None) -> dict:
         }
 
 
-def group_breakdown(by: str = "fund_group", conn=None) -> dict:
-    """Assets, fund count and asset-weighted fee per fund group ('fund_group') or management approach ('approach')."""
-    if by not in ("fund_group", "approach"):
-        raise ValueError("by must be 'fund_group' or 'approach'")
+def group_breakdown(by: str = "fund_group", brand: str | None = None, conn=None) -> dict:
+    """Assets, fund count and asset-weighted fee per fund group ('fund_group'), management approach ('approach')
+    or brand ('brand'), optionally within one brand."""
+    if by not in ("fund_group", "approach", "brand"):
+        raise ValueError("by must be 'fund_group', 'approach' or 'brand'")
+    bw, ba = _brand_sql(brand, "f.")
+    bw2, ba2 = _brand_sql(brand, "f2.")
     with _conn(conn) as c:
         rows = _rows(c, f"""
             SELECT {by} AS name, COUNT(*) AS funds, SUM(aum_usd) AS aum,
                    SUM(aum_usd * expense_ratio_pct) / SUM(CASE WHEN expense_ratio_pct IS NOT NULL THEN aum_usd END) AS w_er,
-                   (SELECT ticker FROM funds f2 WHERE f2.{by} = f.{by} ORDER BY aum_usd DESC LIMIT 1) AS largest
-            FROM funds f WHERE aum_usd IS NOT NULL GROUP BY {by} ORDER BY aum DESC""")
+                   (SELECT ticker FROM funds f2 WHERE f2.{by} = f.{by} AND {bw2} ORDER BY aum_usd DESC LIMIT 1) AS largest
+            FROM funds f WHERE aum_usd IS NOT NULL AND {bw} GROUP BY {by} ORDER BY aum DESC""", (*ba2, *ba))
         total = sum(r["aum"] for r in rows)
-        return {"by": by, "groups": [{
+        return {"by": by, "brand": brand or "All brands", "groups": [{
             "name": r["name"], "funds": r["funds"], "aum_usd_bn": _bn(r["aum"]),
             "share_pct": round(100 * r["aum"] / total, 1),
             "asset_weighted_expense_ratio_pct": round(r["w_er"], 4) if r["w_er"] is not None else None,
@@ -123,13 +146,16 @@ def group_breakdown(by: str = "fund_group", conn=None) -> dict:
 
 def list_funds(fund_group: str | None = None, approach: str | None = None, sort_by: str = "aum",
                min_aum_usd_m: float = 0, max_expense_ratio_pct: float | None = None,
-               min_dividend_yield_pct: float | None = None, limit: int = 50, conn=None) -> dict:
+               min_dividend_yield_pct: float | None = None, limit: int = 50, brand: str | None = None,
+               conn=None) -> dict:
     """Screen the fund range. sort_by: aum | expense_ratio | dividend_yield | change_1y."""
     order = {"aum": "aum_usd DESC", "expense_ratio": "expense_ratio_pct ASC", "dividend_yield": "dividend_yield_pct DESC",
              "change_1y": "change_1y_pct DESC"}.get(sort_by)
     if order is None:
         raise ValueError("sort_by must be aum, expense_ratio, dividend_yield or change_1y")
     where, args = ["COALESCE(aum_usd, 0) >= ?"], [min_aum_usd_m * 1e6]
+    if brand:
+        bw, ba = _brand_sql(brand); where.append(bw); args += list(ba)
     if fund_group:
         where.append("fund_group = ?"); args.append(fund_group)
     if approach:
@@ -142,7 +168,7 @@ def list_funds(fund_group: str | None = None, approach: str | None = None, sort_
         rows = _rows(c, f"SELECT * FROM funds WHERE {' AND '.join(where)} ORDER BY {order} NULLS LAST LIMIT ?",
                      (*args, int(limit)))
         return {"count": len(rows), "results": [_fund_out(r) for r in rows],
-                "groups": config.GROUPS, "approaches": config.APPROACHES}
+                "groups": config.GROUPS, "approaches": config.APPROACHES, "brands": config.BRANDS}
 
 
 def fund_profile(query: str, conn=None) -> dict:
@@ -157,7 +183,7 @@ def fund_profile(query: str, conn=None) -> dict:
         return {
             **_fund_out(r),
             "rank_in_group_by_assets": f"{rank} of {len(peers)}",
-            "group_peers": [{"ticker": p["ticker"], "aum_usd_bn": _bn(p["aum_usd"]), "expense_ratio_pct": p["expense_ratio_pct"]}
+            "group_peers": [{"ticker": p["ticker"], "brand": p["brand"], "aum_usd_bn": _bn(p["aum_usd"]), "expense_ratio_pct": p["expense_ratio_pct"]}
                             for p in peers if p["ticker"] != r["ticker"]][:8],
             "top_holdings": hold or "Not loaded. Run `python -m gs_etf.cli refresh` to fetch holdings.",
             "sector_weights": sect or None,

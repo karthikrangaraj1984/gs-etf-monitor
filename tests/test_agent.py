@@ -21,7 +21,7 @@ def test_loop_with_scripted_claude(conn):
     events = list(stream_turn(client, ETFTools(conn), messages))
     kinds = [e["type"] for e in events]
     assert kinds.count("tool") == 1 and events[-1]["type"] == "text"
-    assert events[kinds.index("tool")]["result"]["funds"] == 48
+    assert events[kinds.index("tool")]["result"]["funds"] == 68
     req = client.requests[0]
     assert req["model"] == agent.DEFAULT_MODEL and req["thinking"] == {"type": "adaptive"}
     assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant"]

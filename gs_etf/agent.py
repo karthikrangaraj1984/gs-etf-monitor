@@ -21,7 +21,7 @@ DEFAULT_MODEL = os.environ.get("GS_ETF_AGENT_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("GS_ETF_AGENT_EFFORT", "medium")
 
 SYSTEM_PROMPT = """You are the Goldman Sachs ETF Analyst. You answer questions about Goldman Sachs Asset \
-Management's US-listed ETFs: assets, fees, yields, performance, fund groups, active versus index-based \
+Management's US-listed ETFs, under the Goldman Sachs brand and the NEOS brand: assets, fees, yields, performance, fund groups, active versus index-based \
 funds, holdings and overlap, and how the range fits Goldman's wider ETF business (including the Innovator \
 defined-outcome ETFs acquired in April 2026 and NEOS Investments, acquired in December 2026). Use ONLY the tools provided.
 
@@ -42,22 +42,26 @@ Today's date: {today}."""
 
 _TICKER = {"type": "string", "description": "Ticker (e.g. GPIX) or words from the fund name"}
 _GROUP = {"type": "string", "enum": config.GROUPS}
+_BRAND = {"type": "string", "enum": config.BRANDS, "description": "Limit to one brand; leave out for all brands"}
 
 TOOL_SPECS = [
     {"name": "data_status",
      "description": "What is loaded and how fresh it is: fund count, sources and dates, whether prices and holdings are loaded.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "franchise_summary",
-     "description": "Headline figures for the whole Goldman Sachs ETF range (total assets, asset-weighted fee, active "
-                    "share, premium income share, concentration) plus firm-level facts such as the Innovator deal.",
-     "input_schema": {"type": "object", "properties": {}}},
+     "description": "Headline figures for the ETF range, all brands or one (total assets, split by brand, asset-weighted "
+                    "fee, active share, premium income share, concentration) plus firm-level facts such as the "
+                    "Innovator and NEOS deals and Goldman's total ETF assets.",
+     "input_schema": {"type": "object", "properties": {"brand": _BRAND}}},
     {"name": "group_breakdown",
-     "description": "Assets, fund count, share and asset-weighted fee by fund group or by approach (active vs index-based).",
+     "description": "Assets, fund count, share and asset-weighted fee by fund group, by approach (active vs "
+                    "index-based) or by brand (Goldman Sachs, NEOS), optionally within one brand.",
      "input_schema": {"type": "object", "properties": {
-         "by": {"type": "string", "enum": ["fund_group", "approach"]}}}},
+         "by": {"type": "string", "enum": ["fund_group", "approach", "brand"]}, "brand": _BRAND}}},
     {"name": "list_funds",
-     "description": "Screen and rank funds. Filter by group, approach, minimum assets, maximum fee, minimum yield.",
+     "description": "Screen and rank funds. Filter by brand, group, approach, minimum assets, maximum fee, minimum yield.",
      "input_schema": {"type": "object", "properties": {
+         "brand": _BRAND,
          "fund_group": _GROUP,
          "approach": {"type": "string", "enum": config.APPROACHES},
          "sort_by": {"type": "string", "enum": ["aum", "expense_ratio", "dividend_yield", "change_1y"]},
@@ -78,7 +82,7 @@ TOOL_SPECS = [
      "input_schema": {"type": "object", "properties": {"ticker_a": _TICKER, "ticker_b": _TICKER},
                       "required": ["ticker_a", "ticker_b"]}},
     {"name": "lookthrough_holdings",
-     "description": "Largest securities held across all Goldman ETFs: holding weight times fund assets, summed.",
+     "description": "Largest securities held across all the funds: holding weight times fund assets, summed.",
      "input_schema": {"type": "object", "properties": {"top_n": {"type": "integer"}, "fund_group": _GROUP}}},
     {"name": "price_performance",
      "description": "Month-end price paths rebased to 100 for chosen funds (default: the five largest).",

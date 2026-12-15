@@ -175,8 +175,8 @@ F = funds_df(V)
 FACTS = {f["metric"]: f for f in S["firm_facts"]}
 src = STATUS["fund_sources"]
 AS_OF = max(s["to_date"] for s in src) if src else "—"
-SOURCE_LINE = ("Fund figures from " + "; ".join(f"{esc(s['source'])} ({s['funds']} funds, as of {esc(s['to_date'])})" for s in src)
-               + ". Goldman Sachs-branded US-listed ETFs only. Fund groups and the active/index split are this "
+SOURCE_LINE = ("Fund figures from " + "; ".join(f"{esc(s['source'])} ({s['funds']} {esc(s['brand'])} funds, as of {esc(s['to_date'])})" for s in src)
+               + ". US-listed ETFs under the Goldman Sachs and NEOS brands. Fund groups and the active/index split are this "
                  "tool's own classification. Factual analysis of public data, not investment advice.")
 
 st.session_state.setdefault("page", PAGES[0])
@@ -205,9 +205,9 @@ def freshness_bar():
     """One line on every page saying how current each kind of data is."""
     parts = []
     for s in src:
-        label = "bundled snapshot" if s["source"] == config.SNAPSHOT_SOURCE else "live refresh"
+        label = "bundled snapshot" if s["source"] in (config.SNAPSHOT_SOURCE, config.NEOS_SOURCE) else "live refresh"
         when = nice_date(s["to_date"]) if s["from_date"] == s["to_date"] else f"{nice_date(s['from_date'])} to {nice_date(s['to_date'])}"
-        parts.append(f"<span>Fund figures: <b>{when}</b> ({label}, {esc(s['source'])}, {s['funds']} funds)</span>")
+        parts.append(f"<span>{esc(s['brand'])} funds: <b>{when}</b> ({label}, {esc(s['source'])}, {s['funds']} funds)</span>")
     parts.append(f"<span>Prices: <b>{'through ' + nice_date(STATUS['prices_through']) if STATUS['prices_through'] else 'not loaded'}</b></span>")
     parts.append(f"<span>Holdings: <b>{nice_date(STATUS['holdings_as_of']) if STATUS['holdings_as_of'] else 'not loaded'}</b></span>")
     parts.append(f"<span>Firm facts: <b>{nice_date(STATUS['firm_facts_as_of'])}</b> (Goldman Sachs press releases)</span>")
@@ -220,32 +220,43 @@ freshness_bar()
 # ---------------------------------------------------------------------------- Overview
 
 if page == "Overview":
+    head = st.container()   # the title goes above the brand switch but depends on it
+    brand_opts = ["All brands"] + config.BRANDS
+    brand_pick = st.radio("Brand", brand_opts, horizontal=True, key="ov_brand", label_visibility="collapsed")
+    B = None if brand_pick == "All brands" else brand_pick
+    SB = load(V, "franchise_summary", B)
+    FB = F if B is None else F[F.brand == B]
     inn_bn = FACTS.get("innovator_aus_usd", {}).get("value", 0) / 1e9
     inn_n = int(FACTS.get("innovator_etfs", {}).get("value", 0))
     firm_bn = FACTS.get("gsam_etf_aus_usd", {}).get("value", 0) / 1e9
     firm_n = int(FACTS.get("gsam_etfs_global", {}).get("value", 0))
     neos_bn = FACTS.get("neos_aus_usd", {}).get("value", 0) / 1e9
-    take = (f"Goldman Sachs' <b>{S['funds']}</b> own-brand US ETFs hold <b>{usd_bn(S['total_aum_usd_bn'])}</b>. "
-            f"The largest, {esc(S['largest_fund']['ticker'])}, holds <b>{pct(S['largest_fund']['share_pct'], 0)}</b> of that, "
-            f"and the GPIX and GPIQ premium income funds another <b>{pct(S['premium_income_share_pct'], 0)}</b>. "
-            f"The Innovator purchase, closed in April 2026, added <b>{inn_n}</b> defined-outcome ETFs and about "
-            f"<b>{usd_bn(inn_bn)}</b>; NEOS, closed in December 2026, managed about <b>{usd_bn(neos_bn)}</b>. "
-            f"Goldman now reports <b>{usd_bn(firm_bn)}</b> of ETF assets across <b>{firm_n}</b> ETFs worldwide.")
-    title("Goldman Sachs ETF Monitor", take, SOURCE_LINE + " Firm totals: Goldman Sachs press releases of 2 April 2026 "
+    lead = (f"The <b>{SB['funds']}</b> US ETFs here hold <b>{usd_bn(SB['total_aum_usd_bn'])}</b>: "
+            + " and ".join(f"<b>{b['funds']}</b> {esc(b['brand'])} funds with <b>{usd_bn(b['aum_usd_bn'])}</b>" for b in SB["by_brand"])
+            + ". " if B is None else
+            f"The <b>{SB['funds']}</b> {esc(B)}-branded US ETFs hold <b>{usd_bn(SB['total_aum_usd_bn'])}</b>. ")
+    take = (lead +
+            f"The largest, {esc(SB['largest_fund']['ticker'])}, holds <b>{pct(SB['largest_fund']['share_pct'], 0)}</b> of that, "
+            f"and premium income funds hold <b>{pct(SB['premium_income_share_pct'], 0)}</b>. "
+            f"Goldman bought Innovator in April 2026 (<b>{inn_n}</b> defined-outcome ETFs, about <b>{usd_bn(inn_bn)}</b>) and "
+            f"NEOS in December 2026 (about <b>{usd_bn(neos_bn)}</b>), and now reports <b>{usd_bn(firm_bn)}</b> of ETF assets "
+            f"across <b>{firm_n}</b> ETFs worldwide.")
+    with head:
+        title("Goldman Sachs ETF Monitor", take, SOURCE_LINE + " Firm totals: Goldman Sachs press releases of 2 April 2026 "
           "(Innovator, as of 28 February 2026) and 2 December 2026 (NEOS assets as of 31 October 2026, 270 ETFs as of "
-          "25 November 2026; the $148bn total has no as-of date in the release). Firm totals include brands such as "
-          "Innovator and NEOS, which this monitor's fund list does not cover.")
+          "25 November 2026; the $148bn total has no as-of date in the release). Fund figures for the two brands have "
+          "different dates. Innovator funds are counted only in the firm totals, not fund by fund.")
     tiles([
-        ("Own-brand ETF assets", usd_bn(S["total_aum_usd_bn"]), f"{S['funds']} funds · as of {AS_OF}"),
-        ("Asset-weighted expense ratio", f"{S['asset_weighted_expense_ratio_pct']:.3f}%", "What the average dollar pays per year"),
-        ("Active share of assets", pct(S["active_share_of_assets_pct"]), "Active funds ÷ all funds, by assets"),
+        ("ETF assets here", usd_bn(SB["total_aum_usd_bn"]), f"{SB['funds']} funds · {esc(brand_pick)}"),
+        ("Asset-weighted expense ratio", f"{SB['asset_weighted_expense_ratio_pct']:.3f}%", "What the average dollar pays per year"),
+        ("Active share of assets", pct(SB["active_share_of_assets_pct"]), "Active funds ÷ all funds, by assets"),
         ("Innovator defined-outcome ETFs", usd_bn(inn_bn), f"{inn_n} funds, acquired April 2026"),
     ])
 
     left, right = st.columns(2, gap="large")
     with left:
         section("Where the assets sit", "Total net assets by fund group.")
-        g = pd.DataFrame(load(V, "group_breakdown", "fund_group")["groups"])
+        g = pd.DataFrame(load(V, "group_breakdown", "fund_group", B)["groups"])
         g["label"] = g.apply(lambda r: f"{usd_bn(r.aum_usd_bn)} · {r.share_pct:.0f}%", axis=1)
         hbar(g, "name", "aum_usd_bn", "label",
              alt.Color("name:N", scale=alt.Scale(domain=list(GROUP_COLOR), range=list(GROUP_COLOR.values())), legend=None),
@@ -254,13 +265,13 @@ if page == "Overview":
               alt.Tooltip("largest_fund:N", title="Largest fund")], 40 + 30 * len(g))
     with right:
         section("Active versus index-based", "Assets and what each dollar pays. Active funds include the options-based premium income funds.")
-        ap = pd.DataFrame(load(V, "group_breakdown", "approach")["groups"])
+        ap = pd.DataFrame(load(V, "group_breakdown", "approach", B)["groups"])
         ap["label"] = ap.apply(lambda r: f"{usd_bn(r.aum_usd_bn)} · {r.funds} funds · {r.asset_weighted_expense_ratio_pct:.2f}% fee", axis=1)
         hbar(ap, "name", "aum_usd_bn", "label",
              alt.Color("name:N", scale=alt.Scale(domain=list(APPROACH_COLOR), range=list(APPROACH_COLOR.values())), legend=None),
              [alt.Tooltip("name:N", title="Approach"), alt.Tooltip("label:N", title="Assets")], 110)
         section("Largest ten funds")
-        top = F.head(10).copy()
+        top = FB.head(10).copy()
         top["label"] = top.aum_usd_bn.map(usd_bn)
         hbar(top, "ticker", "aum_usd_bn", "label",
              alt.Color("fund_group:N", scale=alt.Scale(domain=list(GROUP_COLOR), range=list(GROUP_COLOR.values())), legend=None),
@@ -269,38 +280,39 @@ if page == "Overview":
 
     section("Cost versus size", "Each dot is a fund: expense ratio across, assets up (log scale). Point at a dot to see the fund.")
     legend(list(GROUP_COLOR.items()))
-    sc = F.dropna(subset=["aum_usd_bn", "expense_ratio_pct"])
+    sc = FB.dropna(subset=["aum_usd_bn", "expense_ratio_pct"])
     show(alt.Chart(sc).mark_circle(size=90, opacity=.85).encode(
         x=alt.X("expense_ratio_pct:Q", title="Expense ratio per year (%)"),
         y=alt.Y("aum_usd_bn:Q", title="Assets ($bn, log)", scale=alt.Scale(type="log")),
         color=alt.Color("fund_group:N", scale=alt.Scale(domain=list(GROUP_COLOR), range=list(GROUP_COLOR.values())), legend=None),
         tooltip=["ticker", "name", alt.Tooltip("aum_usd_bn:Q", title="Assets $bn", format=",.2f"),
-                 alt.Tooltip("expense_ratio_pct:Q", title="Fee %", format=".2f"), "fund_group", "approach"])
-         + alt.Chart(sc[sc.ticker.isin(["GSLC", "GBIL", "GPIX", "GPIQ", "GSUS"])]).mark_text(align="left", dx=8, fontSize=11, color=FG)
+                 alt.Tooltip("expense_ratio_pct:Q", title="Fee %", format=".2f"), "brand", "fund_group", "approach"])
+         + alt.Chart(sc[sc.ticker.isin(["GSLC", "GBIL", "GPIX", "GSUS", "QQQI", "BTCI", "NLSI"])]).mark_text(align="left", dx=8, fontSize=11, color=FG)
          .encode(x="expense_ratio_pct:Q", y=alt.Y("aum_usd_bn:Q", scale=alt.Scale(type="log")), text="ticker:N"), 320)
 
     with st.expander("How these figures are worked out"):
         st.markdown(f"""
-- **Funds**: Goldman Sachs-branded ETFs listed in the US. Innovator's defined-outcome ETFs are shown only as the firm-level figures from Goldman's release, not fund by fund.
-- **Assets and fees**: from the bundled snapshot ({config.SNAPSHOT_SOURCE}, as of {config.SNAPSHOT_AS_OF}), or from Yahoo Finance for any fund updated with `refresh`. Each fund shows its own date and source in the explorer.
+- **Funds**: US-listed ETFs under the Goldman Sachs brand, and under the NEOS brand (NEOS Investments was acquired on 2 December 2026 and its funds keep the NEOS name). Innovator's defined-outcome ETFs are shown only as the firm-level figures from Goldman's release, not fund by fund.
+- **Assets and fees**: from the bundled snapshots ({config.SNAPSHOT_SOURCE}, as of {config.SNAPSHOT_AS_OF}; {config.NEOS_SOURCE}, as of {config.NEOS_AS_OF}), or from Yahoo Finance for any fund updated with `refresh`. The two brands' figures have different dates. Each fund shows its own date and source in the explorer.
 - **Asset-weighted expense ratio**: each fund's expense ratio weighted by its assets.
 - **1-year change**: price change over a year. It excludes distributions, so it understates total return for income and bond funds.
-- **Fund groups and approach**: assigned by this tool from each fund's name and strategy (`config/fund_groups.csv`). Premium income funds are counted as active because their option overlay is actively managed.
+- **Fund groups and approach**: assigned by this tool from each fund's name and strategy (`config/fund_groups.csv`). Premium income funds are counted as active because their option overlay is actively managed. All NEOS funds are active; NEOS's option-income funds on equity indexes and sectors are in Premium income, its option-enhanced bond funds in Fixed income, and its commodity and crypto income funds in Gold & alternatives.
 - **Firm totals**: Goldman Sachs press releases. Innovator (171 ETFs, about $31bn, as of 28 February 2026) is from the release of 2 April 2026. The release of 2 December 2026, on closing the NEOS purchase, gives NEOS assets under supervision of $36bn (as of 31 October 2026), 270 ETFs globally (as of 25 November 2026) and total ETF assets under supervision of $148bn (no as-of date given, so the release date is shown). They are not added to the fund figures.
 """)
 
 # ---------------------------------------------------------------------------- Fund explorer
 
 elif page == "Fund explorer":
-    title("Fund explorer", "Every Goldman Sachs-branded US ETF, with filters. Select a row to see the fund in detail.", SOURCE_LINE)
-    c1, c2, c3, c4 = st.columns(4)
+    title("Fund explorer", "Every Goldman Sachs and NEOS US ETF, with filters. Select a row to see the fund in detail.", SOURCE_LINE)
+    c0, c1, c2, c3, c4 = st.columns(5)
+    brd = c0.selectbox("Brand", ["All brands"] + config.BRANDS)
     grp = c1.selectbox("Fund group", ["All groups"] + config.GROUPS)
     appr = c2.selectbox("Approach", ["All"] + config.APPROACHES)
     max_er = c3.selectbox("Expense ratio", [None, 0.10, 0.15, 0.25, 0.50], format_func=lambda v: "Any" if v is None else f"≤ {v:.2f}%")
     sort = c4.selectbox("Sort by", ["aum", "expense_ratio", "dividend_yield", "change_1y"],
                         format_func={"aum": "Assets", "expense_ratio": "Lowest fee", "dividend_yield": "Highest yield",
                                      "change_1y": "1-year change"}.get)
-    res = q(an.list_funds, None if grp == "All groups" else grp, None if appr == "All" else appr, sort, 0, max_er, None, 200)
+    res = q(an.list_funds, None if grp == "All groups" else grp, None if appr == "All" else appr, sort, 0, max_er, None, 200, None if brd == "All brands" else brd)
     df = pd.DataFrame(res["results"])
     if df.empty:
         st.info("No funds match these filters.")
@@ -308,7 +320,7 @@ elif page == "Fund explorer":
         tiles([("Funds", f"{len(df)}", "Matching the filters"),
                ("Assets", usd_bn(df.aum_usd_bn.sum()), f"{100 * df.aum_usd_bn.sum() / S['total_aum_usd_bn']:.0f}% of the range"),
                ("Asset-weighted fee", f"{(df.aum_usd_bn * df.expense_ratio_pct).sum() / df.dropna(subset=['expense_ratio_pct']).aum_usd_bn.sum():.3f}%", "Across these funds")])
-        view = df.rename(columns={"ticker": "Ticker", "name": "Fund", "fund_group": "Group", "approach": "Approach",
+        view = df.rename(columns={"ticker": "Ticker", "name": "Fund", "brand": "Brand", "fund_group": "Group", "approach": "Approach",
                                   "aum_usd_bn": "Assets ($bn)", "expense_ratio_pct": "Expense ratio", "dividend_yield_pct": "Yield",
                                   "change_1y_pct": "1-year change", "as_of": "As of", "source": "Source"})
         sel = st.dataframe(view, hide_index=True, use_container_width=True, height=460, on_select="rerun",
@@ -322,7 +334,7 @@ elif page == "Fund explorer":
         if rows:
             p = q(an.fund_profile, df.iloc[rows[0]].ticker)
             section(f"{p['ticker']} · {p['name']}",
-                    f"{p['fund_group']} · {p['approach']} · #{p['rank_in_group_by_assets']} in its group by assets · as of {p['as_of']} ({p['source']})")
+                    f"{p['brand']} · {p['fund_group']} · {p['approach']} · #{p['rank_in_group_by_assets']} in its group by assets · as of {p['as_of']} ({p['source']})")
             tiles([("Assets", usd_bn(p["aum_usd_bn"]), "Total net assets"), ("Expense ratio", er(p["expense_ratio_pct"]), "Per year"),
                    ("Yield", pct(p["dividend_yield_pct"], 2), "Trailing distribution yield"),
                    ("1-year change", pct(p["change_1y_pct"]), "Price only, excludes distributions")])
@@ -343,7 +355,7 @@ elif page == "Fund explorer":
 
 elif page == "Compare":
     title("Compare funds", "Pick two to six funds to see them side by side, with how much their top holdings overlap.", SOURCE_LINE)
-    picks = st.multiselect("Funds", list(F.ticker), default=["GPIX", "GPIQ"], max_selections=6,
+    picks = st.multiselect("Funds", list(F.ticker), default=["GPIX", "SPYI", "GPIQ", "QQQI"], max_selections=6,
                            format_func=lambda t: f"{t} · {F.set_index('ticker').name[t]}")
     if len(picks) < 2:
         st.info("Pick at least two funds.")
@@ -351,12 +363,12 @@ elif page == "Compare":
         cmp = q(an.compare_funds, picks)
         cf = pd.DataFrame(cmp["funds"])
         section("Side by side")
-        side = cf.set_index("ticker")[["name", "fund_group", "approach", "aum_usd_bn", "expense_ratio_pct",
+        side = cf.set_index("ticker")[["name", "brand", "fund_group", "approach", "aum_usd_bn", "expense_ratio_pct",
                                        "dividend_yield_pct", "change_1y_pct", "as_of"]].copy()
         for col, fmt in [("aum_usd_bn", "${:,.2f} bn"), ("expense_ratio_pct", "{:.2f}%"),
                          ("dividend_yield_pct", "{:.2f}%"), ("change_1y_pct", "{:+.2f}%")]:
             side[col] = side[col].map(lambda v, f=fmt: "—" if v is None or pd.isna(v) else f.format(v))
-        side = side.rename(columns={"name": "Fund", "fund_group": "Group", "approach": "Approach", "aum_usd_bn": "Assets",
+        side = side.rename(columns={"name": "Fund", "brand": "Brand", "fund_group": "Group", "approach": "Approach", "aum_usd_bn": "Assets",
                                     "expense_ratio_pct": "Expense ratio", "dividend_yield_pct": "Yield",
                                     "change_1y_pct": "1-year change", "as_of": "Figures as of"})
         st.dataframe(side.T.astype(str), use_container_width=True)

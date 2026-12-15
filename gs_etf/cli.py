@@ -25,9 +25,9 @@ def main(argv=None) -> int:
     r = sub.add_parser("refresh"); r.add_argument("--tickers", nargs="*")
     sub.add_parser("status")
     sub.add_parser("summary")
-    g = sub.add_parser("groups"); g.add_argument("--by", default="fund_group", choices=["fund_group", "approach"])
+    g = sub.add_parser("groups"); g.add_argument("--by", default="fund_group", choices=["fund_group", "approach", "brand"])
     f = sub.add_parser("funds")
-    f.add_argument("--group", choices=config.GROUPS); f.add_argument("--approach", choices=config.APPROACHES)
+    f.add_argument("--brand", choices=config.BRANDS); f.add_argument("--group", choices=config.GROUPS); f.add_argument("--approach", choices=config.APPROACHES)
     f.add_argument("--sort", default="aum", choices=["aum", "expense_ratio", "dividend_yield", "change_1y"])
     f.add_argument("--limit", type=int, default=50)
     p = sub.add_parser("fund"); p.add_argument("query")
@@ -49,7 +49,7 @@ def main(argv=None) -> int:
         "status": lambda: a.data_status(),
         "summary": lambda: a.franchise_summary(),
         "groups": lambda: a.group_breakdown(args.by),
-        "funds": lambda: a.list_funds(args.group, args.approach, args.sort, limit=args.limit),
+        "funds": lambda: a.list_funds(args.group, args.approach, args.sort, limit=args.limit, brand=args.brand),
         "fund": lambda: a.fund_profile(args.query),
     }[args.cmd]()
     print(json.dumps(out, indent=1, default=str))

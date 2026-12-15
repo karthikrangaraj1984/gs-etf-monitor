@@ -1,0 +1,21 @@
+ticker,name,aum_usd,expense_ratio_pct,dividend_yield_pct,change_1y_pct
+QQQI,"NEOS Nasdaq 100 High Income ETF",14580000000,0.68,15.76,-12.67
+SPYI,"NEOS S&P 500 High Income ETF",12650000000,0.68,12.84,-7.26
+CSHI,"NEOS Enhanced Income 1-3 Month T-Bill ETF",2060000000,0.38,4.88,-1.04
+IWMI,"NEOS Russell 2000 High Income ETF",1290000000,0.68,15.67,-7.88
+MLPI,"NEOS MLP & Energy Infrastructure High Income ETF",900810000,0.68,15.53,
+BTCI,"NEOS Bitcoin High Income ETF",802540000,0.99,49.17,-61.01
+IAUI,"NEOS Gold High Income ETF",581120000,0.79,15.22,-22.71
+XQQI,"NEOS Boosted Nasdaq-100 High Income ETF",351390000,0.98,22.93,
+QQQH,"NEOS Nasdaq 100 Hedged Equity Income ETF",346920000,0.68,9.64,-8.36
+IYRI,"NEOS Real Estate High Income ETF",297870000,0.68,11.35,-4.50
+BNDI,"NEOS Enhanced Income Aggregate Bond ETF",271160000,0.58,5.96,-5.49
+NIHI,"NEOS MSCI EAFE High Income ETF",222950000,0.68,11.15,-4.66
+HYBI,"NEOS Enhanced Income Credit Select ETF",199370000,0.68,8.44,-7.13
+XSPI,"NEOS Boosted S&P 500 High Income ETF",138150000,0.98,17.46,
+XBCI,"NEOS Boosted Bitcoin High Income ETF",133050000,0.98,88.55,
+NEHI,"NEOS Ethereum High Income ETF",70020000,0.98,62.15,-68.08
+SPYH,"NEOS S&P 500 Hedged Equity Income ETF",36000000,0.68,8.21,-5.00
+TLTI,"NEOS Enhanced Income 20+ Year Treasury Bond ETF",24970000,0.58,6.37,-8.60
+SLVI,"NEOS Silver High Income ETF",8780000,0.78,2.81,
+NLSI,"NEOS Long/Short Equity Income ETF",4350000,2.89,5.14,5.88

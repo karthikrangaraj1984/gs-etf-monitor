@@ -1,6 +1,6 @@
 # Goldman Sachs ETF Monitor
 
-A standalone data agent and dashboard for **Goldman Sachs Asset Management's US-listed ETFs**. It covers the 48 Goldman Sachs-branded funds, about $69bn in total. It answers questions about size, fees, yields, fund groups, active against index-based funds, holdings overlap and look-through exposure. It also places the range against Goldman's wider ETF business, which grew after the April 2026 purchase of Innovator Capital Management (171 defined-outcome ETFs, about $31bn).
+A standalone data agent and dashboard for **Goldman Sachs Asset Management's US-listed ETFs**. It covers 68 funds, about $104bn: the 48 Goldman Sachs-branded funds (about $69bn) and the 20 NEOS funds (about $35bn), which Goldman acquired with NEOS Investments on 2 December 2026. Every page and tool can show all brands or one. It answers questions about size, fees, yields, fund groups, active against index-based funds, holdings overlap and look-through exposure. It also places the range against Goldman's wider ETF business, which grew after the April 2026 purchase of Innovator Capital Management (171 defined-outcome ETFs, about $31bn).
 
 ![Architecture: public data, loaders, SQLite store, one analytics layer, four front ends](docs/architecture.png)
 
@@ -14,7 +14,7 @@ It ships three front ends on one set of tools:
 
 ## Questions it answers
 
-- How big is Goldman's own-brand ETF range, how concentrated is it, and what does the average dollar pay?
+- How big is Goldman's ETF range, by brand, how concentrated is it, and what does the average dollar pay?
 - How much sits in active funds against index-based funds, and how do their fees compare?
 - How large are the GPIX and GPIQ premium income funds next to the core ActiveBeta and MarketBeta funds?
 - Which fixed income ETFs cost 0.15% or less? Which funds have the highest yield?
@@ -83,7 +83,8 @@ Merge `claude_desktop_config.example.json` into your `claude_desktop_config.json
 ## Data
 
 ```
-data/seed/funds_snapshot.csv   48 funds: assets, expense ratio, yield, 1-year change (snapshot, 26 Oct 2026)
+data/seed/funds_snapshot.csv   48 Goldman Sachs funds: assets, expense ratio, yield, 1-year change (snapshot, 26 Oct 2026)
+data/seed/neos_snapshot.csv    20 NEOS funds, same columns (snapshot, 13 Dec 2026)
 data/seed/franchise.csv        firm facts from Goldman's releases of 2 Apr 2026 (Innovator) and 2 Dec 2026 (NEOS)
 config/fund_groups.csv         fund group and active / index-based, per ticker (this project's own classification)
         │ init
@@ -99,7 +100,8 @@ data/gs_etf.sqlite   funds · franchise · prices · holdings · sectors · load
 - **1-year change** is the price change. It excludes distributions, so it understates total return for income and bond funds.
 - **Holdings** are each fund's published top holdings, usually ten, so overlap and look-through are lower bounds.
 - **Fund groups and approach** are this project's own classification, not Goldman's official categories. Premium income funds count as active because their option overlay is actively managed. Edit `config/fund_groups.csv` and re-run `init` to change them.
-- **Scope.** Only Goldman Sachs-branded US ETFs are included. Innovator funds, mutual funds and UCITS funds are out of scope.
+- **Scope.** US ETFs under the Goldman Sachs and NEOS brands are included. Innovator funds appear only as firm totals; mutual funds and UCITS funds are out of scope.
+- **Different dates.** The Goldman Sachs and NEOS snapshots were taken on different days (26 Oct and 13 Dec 2026). The "Data as of" bar shows both, and `refresh` brings both up to date.
 
 This is factual analysis of public data, not investment advice. It is not affiliated with or endorsed by Goldman Sachs.
 

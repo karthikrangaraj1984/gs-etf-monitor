@@ -33,24 +33,26 @@ def data_status() -> str:
 
 
 @mcp.tool()
-def franchise_summary() -> str:
-    """Headline figures for the whole ETF range, plus Goldman's firm-level ETF facts (Innovator deal, total ETF assets)."""
-    return _j(a.franchise_summary())
+def franchise_summary(brand: Optional[str] = None) -> str:
+    """Headline figures for the ETF range (all brands, or brand 'Goldman Sachs' or 'NEOS'), plus Goldman's firm-level
+    ETF facts (Innovator and NEOS deals, total ETF assets)."""
+    return _j(a.franchise_summary(brand))
 
 
 @mcp.tool()
-def group_breakdown(by: str = "fund_group") -> str:
-    """Assets, fund count and asset-weighted fee by 'fund_group' or by 'approach' (Active / Index-based)."""
-    return _j(a.group_breakdown(by))
+def group_breakdown(by: str = "fund_group", brand: Optional[str] = None) -> str:
+    """Assets, fund count and asset-weighted fee by 'fund_group', 'approach' (Active / Index-based) or 'brand'
+    (Goldman Sachs / NEOS), optionally within one brand."""
+    return _j(a.group_breakdown(by, brand))
 
 
 @mcp.tool()
 def list_funds(fund_group: Optional[str] = None, approach: Optional[str] = None, sort_by: str = "aum",
                min_aum_usd_m: float = 0, max_expense_ratio_pct: Optional[float] = None,
-               min_dividend_yield_pct: Optional[float] = None, limit: int = 50) -> str:
-    """Screen and rank funds. sort_by: aum | expense_ratio | dividend_yield | change_1y."""
+               min_dividend_yield_pct: Optional[float] = None, limit: int = 50, brand: Optional[str] = None) -> str:
+    """Screen and rank funds. sort_by: aum | expense_ratio | dividend_yield | change_1y. brand: Goldman Sachs | NEOS."""
     return _j(a.list_funds(fund_group, approach, sort_by, min_aum_usd_m, max_expense_ratio_pct,
-                           min_dividend_yield_pct, limit))
+                           min_dividend_yield_pct, limit, brand))
 
 
 @mcp.tool()
