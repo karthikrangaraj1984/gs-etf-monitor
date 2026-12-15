@@ -63,3 +63,20 @@ def test_overlap_lookthrough_performance(conn_with_holdings):
     assert perf["series"][0]["points"][0]["index"] == 100.0
     cmp = a.compare_funds(["GPIX", "GPIQ", "GSLC"], conn=c)
     assert len(cmp["funds"]) == 3 and len(cmp["overlap"]) == 3
+
+
+def test_firm_facts_include_neos_and_resync(tmp_path):
+    from gs_etf import store
+    db = tmp_path / "old.sqlite"
+    store.ensure_db(db)
+    with store.connect(db) as c:
+        c.execute("UPDATE franchise SET value = 90000000000, as_of = '2026-02-28' WHERE metric = 'gsam_etf_aus_usd'")
+        c.execute("UPDATE funds SET aum_usd = 1 WHERE ticker = 'GSLC'")
+    store.ensure_db(db)  # an existing database picks up newer bundled firm facts, and keeps its fund data
+    c = store.connect(db)
+    facts = {f["metric"]: f for f in a.franchise_summary(conn=c)["firm_facts"]}
+    assert facts["gsam_etf_aus_usd"]["value"] == 148e9
+    assert facts["gsam_etfs_global"]["value"] == 270 and facts["gsam_etfs_global"]["as_of"] == "2026-11-25"
+    assert facts["neos_aus_usd"]["value"] == 36e9
+    assert c.execute("SELECT aum_usd FROM funds WHERE ticker = 'GSLC'").fetchone()[0] == 1
+    assert store.sync_firm_facts(c) is False

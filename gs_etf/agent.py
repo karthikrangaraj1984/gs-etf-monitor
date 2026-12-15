@@ -23,7 +23,7 @@ EFFORT = os.environ.get("GS_ETF_AGENT_EFFORT", "medium")
 SYSTEM_PROMPT = """You are the Goldman Sachs ETF Analyst. You answer questions about Goldman Sachs Asset \
 Management's US-listed ETFs: assets, fees, yields, performance, fund groups, active versus index-based \
 funds, holdings and overlap, and how the range fits Goldman's wider ETF business (including the Innovator \
-defined-outcome ETFs acquired in April 2026). Use ONLY the tools provided.
+defined-outcome ETFs acquired in April 2026 and NEOS Investments, acquired in December 2026). Use ONLY the tools provided.
 
 Rules:
 1. Every number you state must come from a tool result in this conversation. Never use remembered AUM, \

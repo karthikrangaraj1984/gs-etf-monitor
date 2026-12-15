@@ -94,23 +94,43 @@ def load_snapshot(conn: sqlite3.Connection) -> int:
     with conn:
         conn.execute("DELETE FROM funds")
         conn.executemany("INSERT INTO funds VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
-        conn.execute("DELETE FROM franchise")
-        with open(config.FRANCHISE_FACTS, newline="", encoding="utf-8") as fh:
-            conn.executemany("INSERT INTO franchise VALUES (?,?,?,?,?,?)",
-                             [(r["metric"], _num(r["value"]), r["unit"], r["as_of"], r["source"], r["url"])
-                              for r in csv.DictReader(fh)])
+        _load_firm_facts(conn)
         conn.execute("INSERT INTO load_log VALUES (?,?,?)",
                      (now_iso(), "snapshot", f"{len(rows)} funds from {config.SNAPSHOT_SOURCE}, as of {config.SNAPSHOT_AS_OF}"))
     return len(rows)
 
 
+def _firm_fact_rows() -> list[tuple]:
+    with open(config.FRANCHISE_FACTS, newline="", encoding="utf-8") as fh:
+        return [(r["metric"], _num(r["value"]), r["unit"], r["as_of"], r["source"], r["url"]) for r in csv.DictReader(fh)]
+
+
+def _load_firm_facts(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM franchise")
+    conn.executemany("INSERT INTO franchise VALUES (?,?,?,?,?,?)", _firm_fact_rows())
+
+
+def sync_firm_facts(conn: sqlite3.Connection) -> bool:
+    """Reload firm facts if the bundled file differs from the database. Fund data is left alone."""
+    have = sorted(tuple(r) for r in conn.execute("SELECT * FROM franchise"))
+    want = sorted(_firm_fact_rows())
+    if have == want:
+        return False
+    with conn:
+        _load_firm_facts(conn)
+        conn.execute("INSERT INTO load_log VALUES (?,?,?)", (now_iso(), "firm_facts", f"{len(want)} firm facts from {config.FRANCHISE_FACTS.name}"))
+    return True
+
+
 def ensure_db(path: Path | str | None = None) -> Path:
-    """Create the database from the bundled snapshot if it does not exist yet."""
+    """Create the database from the bundled snapshot if it does not exist yet, and keep firm facts current."""
     path = Path(path or config.DB_PATH)
-    if not path.exists():
-        conn = connect(path)
-        try:
+    conn = connect(path)
+    try:
+        if conn.execute("SELECT COUNT(*) FROM funds").fetchone()[0] == 0:
             load_snapshot(conn)
-        finally:
-            conn.close()
+        else:
+            sync_firm_facts(conn)
+    finally:
+        conn.close()
     return path

@@ -210,7 +210,7 @@ def freshness_bar():
         parts.append(f"<span>Fund figures: <b>{when}</b> ({label}, {esc(s['source'])}, {s['funds']} funds)</span>")
     parts.append(f"<span>Prices: <b>{'through ' + nice_date(STATUS['prices_through']) if STATUS['prices_through'] else 'not loaded'}</b></span>")
     parts.append(f"<span>Holdings: <b>{nice_date(STATUS['holdings_as_of']) if STATUS['holdings_as_of'] else 'not loaded'}</b></span>")
-    parts.append(f"<span>Firm facts: <b>{nice_date(STATUS['firm_facts_as_of'])}</b> (Goldman Sachs press release)</span>")
+    parts.append(f"<span>Firm facts: <b>{nice_date(STATUS['firm_facts_as_of'])}</b> (Goldman Sachs press releases)</span>")
     parts.append(f"<span>Last loaded: <b>{nice_date(STATUS['last_loaded_at'])}</b></span>")
     st.markdown('<div class="gs-fresh"><span><b>Data as of</b></span>' + "".join(parts) + "</div>", unsafe_allow_html=True)
 
@@ -223,13 +223,18 @@ if page == "Overview":
     inn_bn = FACTS.get("innovator_aus_usd", {}).get("value", 0) / 1e9
     inn_n = int(FACTS.get("innovator_etfs", {}).get("value", 0))
     firm_bn = FACTS.get("gsam_etf_aus_usd", {}).get("value", 0) / 1e9
+    firm_n = int(FACTS.get("gsam_etfs_global", {}).get("value", 0))
+    neos_bn = FACTS.get("neos_aus_usd", {}).get("value", 0) / 1e9
     take = (f"Goldman Sachs' <b>{S['funds']}</b> own-brand US ETFs hold <b>{usd_bn(S['total_aum_usd_bn'])}</b>. "
             f"The largest, {esc(S['largest_fund']['ticker'])}, holds <b>{pct(S['largest_fund']['share_pct'], 0)}</b> of that, "
             f"and the GPIX and GPIQ premium income funds another <b>{pct(S['premium_income_share_pct'], 0)}</b>. "
             f"The Innovator purchase, closed in April 2026, added <b>{inn_n}</b> defined-outcome ETFs and about "
-            f"<b>{usd_bn(inn_bn)}</b>, taking Goldman's ETF business to about <b>{usd_bn(firm_bn)}</b> worldwide.")
-    title("Goldman Sachs ETF Monitor", take, SOURCE_LINE + " Innovator and firm totals: Goldman Sachs press release, "
-          "2 April 2026, figures as of 28 February 2026.")
+            f"<b>{usd_bn(inn_bn)}</b>; NEOS, closed in December 2026, managed about <b>{usd_bn(neos_bn)}</b>. "
+            f"Goldman now reports <b>{usd_bn(firm_bn)}</b> of ETF assets across <b>{firm_n}</b> ETFs worldwide.")
+    title("Goldman Sachs ETF Monitor", take, SOURCE_LINE + " Firm totals: Goldman Sachs press releases of 2 April 2026 "
+          "(Innovator, as of 28 February 2026) and 2 December 2026 (NEOS assets as of 31 October 2026, 270 ETFs as of "
+          "25 November 2026; the $148bn total has no as-of date in the release). Firm totals include brands such as "
+          "Innovator and NEOS, which this monitor's fund list does not cover.")
     tiles([
         ("Own-brand ETF assets", usd_bn(S["total_aum_usd_bn"]), f"{S['funds']} funds · as of {AS_OF}"),
         ("Asset-weighted expense ratio", f"{S['asset_weighted_expense_ratio_pct']:.3f}%", "What the average dollar pays per year"),
@@ -281,7 +286,7 @@ if page == "Overview":
 - **Asset-weighted expense ratio**: each fund's expense ratio weighted by its assets.
 - **1-year change**: price change over a year. It excludes distributions, so it understates total return for income and bond funds.
 - **Fund groups and approach**: assigned by this tool from each fund's name and strategy (`config/fund_groups.csv`). Premium income funds are counted as active because their option overlay is actively managed.
-- **Firm totals**: Goldman Sachs press release of 2 April 2026 ("approximately 240 ETFs globally", ETF assets of about $90bn, Innovator about $31bn), as of 28 February 2026. They are not added to the fund figures.
+- **Firm totals**: Goldman Sachs press releases. Innovator (171 ETFs, about $31bn, as of 28 February 2026) is from the release of 2 April 2026. The release of 2 December 2026, on closing the NEOS purchase, gives NEOS assets under supervision of $36bn (as of 31 October 2026), 270 ETFs globally (as of 25 November 2026) and total ETF assets under supervision of $148bn (no as-of date given, so the release date is shown). They are not added to the fund figures.
 """)
 
 # ---------------------------------------------------------------------------- Fund explorer

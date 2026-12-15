@@ -67,7 +67,7 @@ python -m gs_etf.agent -q "Compare GPIX and GPIQ"     # ask Claude
 | Tool | Returns |
 |---|---|
 | `data_status` | Funds loaded, the source and date of each figure, and whether prices and holdings are loaded |
-| `franchise_summary` | Total assets, asset-weighted fee, active share, premium income share, concentration, and firm facts (Innovator, total ETF assets) |
+| `franchise_summary` | Total assets, asset-weighted fee, active share, premium income share, concentration, and firm facts (Innovator, NEOS, total ETF assets) |
 | `group_breakdown` | Assets, fund count, share and weighted fee by fund group or by approach |
 | `list_funds` | A screen by group, approach, minimum assets, maximum fee or minimum yield, sorted by assets, fee, yield or 1-year change |
 | `fund_profile` | One fund: its figures, its rank in its group, its peers, and its top holdings and sectors once loaded |
@@ -84,7 +84,7 @@ Merge `claude_desktop_config.example.json` into your `claude_desktop_config.json
 
 ```
 data/seed/funds_snapshot.csv   48 funds: assets, expense ratio, yield, 1-year change (snapshot, 26 Oct 2026)
-data/seed/franchise.csv        firm facts from Goldman's 2 Apr 2026 release (as of 28 Feb 2026)
+data/seed/franchise.csv        firm facts from Goldman's releases of 2 Apr 2026 (Innovator) and 2 Dec 2026 (NEOS)
 config/fund_groups.csv         fund group and active / index-based, per ticker (this project's own classification)
         │ init
         ▼

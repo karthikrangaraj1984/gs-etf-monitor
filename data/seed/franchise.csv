@@ -1,6 +1,7 @@
 metric,value,unit,as_of,source,url
 innovator_etfs,171,funds,2026-02-28,"Goldman Sachs press release, 2 Apr 2026",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-innovator-capital-management
 innovator_aus_usd,31000000000,usd,2026-02-28,"Goldman Sachs press release, 2 Apr 2026",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-innovator-capital-management
-gsam_etfs_global,240,funds,2026-02-28,"Goldman Sachs press release, 2 Apr 2026 (approximate)",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-innovator-capital-management
-gsam_etf_aus_usd,90000000000,usd,2026-02-28,"Goldman Sachs press release, 2 Apr 2026",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-innovator-capital-management
+neos_aus_usd,36000000000,usd,2026-10-31,"Goldman Sachs press release, 2 Dec 2026 (NEOS assets under supervision)",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-NEOS-investments
+gsam_etfs_global,270,funds,2026-11-25,"Goldman Sachs press release, 2 Dec 2026",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-NEOS-investments
+gsam_etf_aus_usd,148000000000,usd,2026-12-02,"Goldman Sachs press release, 2 Dec 2026 (release date; the release gives no as-of date for this figure)",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-NEOS-investments
 gsam_total_aus_usd,3600000000000,usd,2025-12-31,"Goldman Sachs press release, 2 Apr 2026 (approximate)",https://www.goldmansachs.com/pressroom/press-releases/2026/goldman-sachs-completes-acquisition-of-innovator-capital-management
