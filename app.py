@@ -23,7 +23,7 @@ from gs_etf.store import connect_ro, ensure_db
 MAX_QUESTIONS = 30          # per browser session, to cap API spend
 PAGES = ["Overview", "Fund explorer", "Compare", "Holdings", "Ask the analyst"]
 SUGGESTIONS = [
-    "How big is Goldman's ETF business, and how much came from Innovator?",
+    "How big is Goldman's ETF business, and how much came from Innovator and NEOS?",
     "Which fixed income ETFs cost 0.15% or less, largest first?",
     "Compare GPIX and GPIQ on assets, fees, yield and 1-year change.",
     "How much of the range is active, and what does an active dollar pay versus an index dollar?",
