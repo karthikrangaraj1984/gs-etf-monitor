@@ -2,6 +2,8 @@
 
 A standalone data agent and dashboard for **Goldman Sachs Asset Management's US-listed ETFs**. It covers the 48 Goldman Sachs-branded funds, about $69bn in total. It answers questions about size, fees, yields, fund groups, active against index-based funds, holdings overlap and look-through exposure. It also places the range against Goldman's wider ETF business, which grew after the April 2026 purchase of Innovator Capital Management (171 defined-outcome ETFs, about $31bn).
 
+![Architecture: public data, loaders, SQLite store, one analytics layer, four front ends](docs/architecture.png)
+
 It ships three front ends on one set of tools:
 
 | Front end | Use |
